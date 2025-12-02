@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nano Glass Interface</title>
+    <style>
+        /* --- CSS Variables & Dark Theme --- */
+        :root {
+            /* Deep Space Dark Palette */
+            --bg-gradient-1: #0f0c29;
+            --bg-gradient-2: #302b63;
+            --bg-gradient-3: #24243e;
+            --accent-color: #00d2ff; /* Neon Cyan */
+            --accent-gradient: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            
+            /* Dark Glass Variables */
+            --glass-bg: rgba(20, 20, 30, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-highlight: rgba(255, 255, 255, 0.05);
+            
+            /* Text Colors */
+            --text-primary: #ffffff;
+            --text-secondary: #b3b3b3;
+            
+            /* Message Bubbles */
+            --user-msg-bg: linear-gradient(135deg, #00d2ffcc, #3a7bd5cc);
+            --ai-msg-bg: rgba(40, 40, 55, 0.7);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(45deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+            color: var(--text-primary);
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- The Core Dark "Glass" Mixin Class --- */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(35px) saturate(120%);
+            -webkit-backdrop-filter: blur(35px) saturate(120%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            border-top: 1px solid var(--glass-highlight); /* Subtle top highlight */
+        }
+
+        /* --- Layout Structure --- */
+        .app-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+           
+        }
+
+        .chat-interface {
+            width: 100%;
+            max-width: 1000px;
+            height: 90vh;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .logo-icon {
+            color: var(--accent-color);
+            filter: drop-shadow(0 0 5px var(--accent-color));
+        }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .settings-btn:hover { color: var(--text-primary); }
+        .settings-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+        /* --- Persona Context Panel (Toggleable) --- */
+        #persona-panel {
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-bottom: 1px solid var(--glass-border);
+            animation: slideDown 0.3s ease forwards;
+        }
+
+        #persona-panel.active { display: flex; }
+
+        .persona-label {
+            font-size: 0.9rem;
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        .dark-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-primary);
+            font-family: inherit;
+            box-sizing: border-box;
+            outline: none;
+            resize: vertical;
+            min-height: 80px;
+        }
+        .dark-input::placeholder { color: rgba(255,255,255,0.4); }
+        .dark-input:focus { border-color: var(--accent-color); }
+
+        /* --- Chat History Area --- */
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .chat-box::-webkit-scrollbar { width: 5px; }
+        .chat-box::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* --- Messages --- */
+        .message {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 22px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: messagePopIn 0.3s ease forwards;
+        }
+        @keyframes messagePopIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--user-msg-bg);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.2);
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: var(--ai-msg-bg);
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* --- Code Block Styling inside messages --- */
+        pre {
+            background: rgba(0,0,0,0.5) !important;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        code {
+            font-family: 'Fira Code', monospace, Consolas, "Courier New";
+            font-size: 0.9em;
+            color: #e2e2e2;
+        }
+
+        /* --- Input Area --- */
+        .input-area {
+            padding: 20px;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            backdrop-filter: blur(9px);
+            font-family: inherit;
+            resize: none;
+            max-height: 120px;
+            outline: none;
+            transition: all 0.5s;
+            
+        }
+        .message-input::placeholder { color: rgba(255,255,255,0.4); }
+       
+         
+        .message-input:focus {
+             background: rgba(0, 255, 242, 0.062);
+             border-color: var(--accent-color);
+        }
+
+        .send-btn {
+            width: 46px; height: 46px;
+            border-radius: 50%; border: none;
+            background: var(--accent-gradient);
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+            transition: all 0.2s;
+        }
+        .send-btn:hover { transform: scale(1.01); box-shadow: 0 0 25px rgba(0, 210, 255, 0.6); }
+        .send-btn svg { width: 22px; height: 22px; fill: currentColor; margin-left: 3px; }
+        
+        /* Typing Loader */
+        .typing { display: inline-block; }
+        .typing span {
+            height: 8px; width: 8px; float: left; margin: 0 2px;
+            background-color: var(--text-secondary); display: block; border-radius: 50%; opacity: 0.4;
+            animation: typing 1.5s infinite ease-in-out;
+        }
+        .typing span:nth-of-type(1) { animation-delay: 0s; }
+        .typing span:nth-of-type(2) { animation-delay: 0.5s; }
+        .typing span:nth-of-type(3) { animation-delay: 1s; }
+        @keyframes typing { 0%, 100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="chat-interface glass-panel">
+        <div class="header">
+            <div class="logo-area">
+                <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l10.392 6v12l-10.392 6-10.392-6v-12l10.392-6z"/></svg>
+                Nano AI
+            </div>
+            <button class="settings-btn" id="personaToggle" title="Set User Persona">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+            </button>
+        </div>
+
+        <div id="persona-panel">
+            <div class="persona-label">Information about you:</div>
+            <textarea id="persona-input" class="dark-input" placeholder="e.g., I am a software engineer interested in rust. I prefer concise technical answers."></textarea>
+             <div style="font-size: 0.75rem; color: var(--text-secondary);">Nano will use this to answer on your behalf. Tap icon above to close.</div>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+             <div class="message bot-message">
+                 Hello. I am Nano. I am ready to assist you with code, creative tasks, and information. 
+                 <br><br>
+                 Tap the profile icon above to tell me about yourself so I can personalize my responses.
+            </div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="user-input" class="message-input" placeholder="Ask Nano anything..." rows="1"></textarea>
+            <button id="send-btn" class="send-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================
+    // ⚠️ SECURITY WARNING: ⚠️
+    // Do not deploy this publicly. Hardcoding API keys in frontend code 
+    // allows anyone to steal them. For local testing only.
+    // =========================================
+    const NANO_API_KEY = "AIzaSyB1jVj0ikaqQ2VNMEtecCQWa_wDTLamwMY"; 
+    // =========================================
+
+
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const personaInput = document.getElementById('persona-input');
+    const personaPanel = document.getElementById('persona-panel');
+    const personaToggle = document.getElementById('personaToggle');
+
+    let isTyping = false;
+
+    // Toggle Persona Panel
+    personaToggle.addEventListener('click', () => { personaPanel.classList.toggle('active'); });
+
+    // Auto-resize textarea
+    userInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+        if(this.value === '') this.style.height = 'auto';
+    });
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    function addMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', `${sender}-message`);
+        
+        // Basic Markdown Formatting for Code Blocks and Bold
+        // This handles ```code``` blocks specifically for the requested feature
+        let formattedText = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/```(\w*)([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>') 
+            .replace(/\n/g, '<br>');
+
+        msgDiv.innerHTML = formattedText;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+        if(isTyping) return;
+        isTyping = true;
+        const typingDiv = document.createElement('div');
+        typingDiv.id = "typing-loader";
+        typingDiv.classList.add('message', 'bot-message');
+        typingDiv.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+        chatBox.appendChild(typingDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        const loader = document.getElementById('typing-loader');
+        if (loader) loader.remove();
+        isTyping = false;
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text || isTyping) return;
+
+        if (NANO_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE" || !NANO_API_KEY) {
+            addMessage("⚠️ Please open the HTML file code and paste your API Key in the `NANO_API_KEY` variable line.", 'bot');
+            return;
+        }
+
+        addMessage(text, 'user');
+        userInput.value = ''; userInput.style.height = 'auto';
+        showTypingIndicator();
+
+        // Combine persona context with user query
+        const personaContext = personaInput.value.trim();
+        let finalPrompt = text;
+        if (personaContext) {
+            finalPrompt = `Context about the user you are replying to: "${personaContext}". \n\nActing on behalf of this user context, please respond to the following query: ${text}`;
+        }
+
+        // Check for image generation request (Simulation)
+        if (text.toLowerCase().startsWith("/image") || text.toLowerCase().includes("generate an image")) {
+             setTimeout(() => {
+                removeTypingIndicator();
+                addMessage("I am specialized in text and code generation. I cannot currently generate images directly via this interface.", 'bot');
+            }, 1000);
+            return;
+        }
+
+        try {
+            // Using fetch to call the API (functionally equivalent to the SDK snippet provided)
+            const responseText = await callNanoAPI(finalPrompt);
+            removeTypingIndicator();
+            addMessage(responseText, 'bot');
+        } catch (error) {
+            removeTypingIndicator();
+            addMessage("Error connecting to Nano. Check console.", 'bot');
+            console.error(error);
+        }
+    }
+
+    async function callNanoAPI(prompt) {
+        // Using gemini-1.5-flash as it's the current fast/efficient model. 
+        // The user mentioned gemini-2.5-flash which is hypothetical.
+        const MODEL_NAME = "gemini-2.5-flash"; 
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${NANO_API_KEY}`;
+
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+            })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error.message);
+        return data.candidates[0].content.parts[0].text;
+    }
+</script>
+</body>
+</html>
